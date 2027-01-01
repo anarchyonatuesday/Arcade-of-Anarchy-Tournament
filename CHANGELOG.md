@@ -38,3 +38,11 @@
 - Built a reusable animation player and EvyMetal side-scrolling controller with idle, walk, run/dash, jump, light, heavy, and Grimoire animation states.
 - Added light-to-heavy cancel-window chaining and frame-indexed hitbox visualization in the browser test.
 - Packaged the recovered atlas, verified manifest, source module, browser test, and implementation notes locally. Binary atlas is not yet committed to GitHub; browser playtesting and main-game integration remain outstanding.
+
+
+## 2027-01-01 — Phase 1.2 runtime correction and validation
+- Corrected attack timing to follow the source animation frame clock instead of mixing 60 Hz combat ticks with 10–12 FPS animation playback.
+- Added original-frame attackbox collision, mirrored hurtbox positioning, and light-to-heavy buffering to the local EvyMetal controller test.
+- Passed Node syntax and behavior checks for idle, walk, run, jump, light attackbox activation, and light-to-heavy chaining.
+- Recorded the browser startup limitation and integration boundary in `prototype/metroidvania/PHASE_1_2_VALIDATION.md`; browser visual playtesting remains pending.
+- Preserved the existing 3D demo; binary atlas remains in the local validated package and is not yet synced to GitHub.
