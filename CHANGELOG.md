@@ -32,3 +32,9 @@
 - Verified atlas dimensions and 160×160 frame-cell grids for EvyMetal, 7th Soul and Ultra///Combo!.
 - Created a local side-scroller animation test and provisional sprite manifest; exact state-row mappings and timing remain subject to runtime-code verification.
 - Recorded that recovered binary assets are preserved locally but are not yet synced as GitHub blobs.
+
+## 2027-01-01 — Phase 1.2 EvyMetal animation and combat integration
+- Extracted Build 23's exact 13-state animation map (row, frame count, FPS, loop flags), original move timing data, and all 143 frame hitbox records (24 authored attackbox frames).
+- Built a reusable animation player and EvyMetal side-scrolling controller with idle, walk, run/dash, jump, light, heavy, and Grimoire animation states.
+- Added light-to-heavy cancel-window chaining and frame-indexed hitbox visualization in the browser test.
+- Packaged the recovered atlas, verified manifest, source module, browser test, and implementation notes locally. Binary atlas is not yet committed to GitHub; browser playtesting and main-game integration remain outstanding.
