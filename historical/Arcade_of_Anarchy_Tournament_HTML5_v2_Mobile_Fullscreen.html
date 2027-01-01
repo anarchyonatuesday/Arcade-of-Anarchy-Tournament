@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Arcade of Anarchy Tournament!</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#080711;font-family:Arial,Helvetica,sans-serif;color:#fff}
+body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 20%,#241039,#080711 70%)}
+#wrap{position:relative;width:100vw;height:100vh;height:100dvh;background:#090813;box-shadow:0 0 45px #e600ff55;overflow:hidden}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+#help{position:absolute;left:1.2%;bottom:1.5%;font-size:clamp(8px,1.05vw,13px);color:#d6c8e6;text-shadow:1px 1px #000;pointer-events:none}
+#touch{position:absolute;inset:auto 0 0;display:none;justify-content:space-between;align-items:end;padding:clamp(8px,2vw,22px);padding-bottom:max(10px,env(safe-area-inset-bottom));pointer-events:none;gap:12px}
+.pad,.acts{display:flex;gap:7px;pointer-events:auto;align-items:end;flex-wrap:wrap}.pad{max-width:32%;}.acts{max-width:66%;justify-content:flex-end}
+#touch button{background:#171226df;border:2px solid #32e7ef;color:#fff;border-radius:12px;min-width:clamp(38px,6.2vw,62px);height:clamp(38px,6.2vw,62px);font-size:clamp(11px,1.6vw,16px);font-weight:bold;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 12px #19e6ed44}#touch button:active{background:#a51d79;border-color:#fff;transform:scale(.96)}
+#fullscreen{position:absolute;right:12px;top:12px;z-index:5;background:#171226dd;color:#fff;border:1px solid #19e6ed;border-radius:10px;padding:9px 12px;font-weight:bold}
+#rotate{display:none;position:absolute;inset:0;z-index:10;background:#080711f2;align-items:center;justify-content:center;text-align:center;padding:24px;font:bold 22px Arial;color:#fff}
+@media(pointer:coarse){#touch{display:flex}#help{display:none}}
+@media(orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
+</style></head>
+<body><div id="wrap"><canvas id="game" width="960" height="540"></canvas>
+<button id="fullscreen" type="button">⛶ FULLSCREEN</button><div id="rotate">↻<br>Rotate your device to landscape<br><small style="font-size:14px;color:#19e6ed">ARCADE OF ANARCHY TOURNAMENT</small></div><div id="help">P1: A/D move · W jump · S crouch · J/K punches · U/I kicks · L block · O special · P super · ENTER start/pause</div>
+<div id="touch"><div class="pad"><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button><button data-key="w">▲</button><button data-key="arrowleft">SEL ◀</button><button data-key="arrowright">SEL ▶</button></div><div class="acts"><button data-key="j">LP</button><button data-key="k">HP</button><button data-key="u">LK</button><button data-key="i">HK</button><button data-key="l">BLK</button><button data-key="o">SP</button><button data-key="p">SUPER</button><button data-key="enter">START</button></div></div></div>
+<script>
+(()=>{
+'use strict';
+const c=document.getElementById('game'),ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;
+const W=960,H=540,FLOOR=438,GRAV=0.72;
+const keys={},pressed={};let mode='title',last=0,acc=0,frame=0,round=1,timer=99,shake=0,flash=0,announcer='',announceT=0;
+const roster=[
+{name:'EVYMETAL',style:'ANARCHY',skin:'#24232d',hair:'#241a18',accent:'#ff294f',glow:'#19e6ed',hp:1000,power:1.0,range:1,desc:'BALANCED / COMBO SPECIALIST'},
+{name:'7TH SOUL',style:'PACK LEADER',skin:'#171d24',hair:'#4b3022',accent:'#9bff22',glow:'#b4ff42',hp:1080,power:1.08,range:1,desc:'RUSHDOWN / GRAPPLER'},
+{name:'ULTRA///COMBO!',style:'TECHNICAL',skin:'#393a40',hair:'#e8e3d4',accent:'#ff8a31',glow:'#ffbd4a',hp:960,power:0.96,range:1.1,desc:'COUNTER / TECHNICAL'},
+{name:'LUNA',style:'LUNARRIOT!',skin:'#292039',hair:'#f2d8ee',accent:'#ff43c8',glow:'#bd62ff',hp:930,power:.94,range:1.25,desc:'SPEED / ZONING'}
+];
+const stages=[
+{name:'NEON UNDERGROUND',sky:'#100d25',city:'#21153d',floor:'#171321',neon:'#19e6ed'},
+{name:'ANARCHY ARENA',sky:'#190b22',city:'#32102c',floor:'#1b111e',neon:'#ff315d'},
+{name:'CYBER DISTRICT',sky:'#071c2b',city:'#102e45',floor:'#101a29',neon:'#a64dff'},
+{name:'THE WASTELAND',sky:'#251324',city:'#3c202b',floor:'#241923',neon:'#ff8c42'}
+];
+let p1,p2,stage=0,select1=0,select2=1,roundOver=0,matchWinner=0,comboBest=0;
+function fighter(id,x,side,cpu=false){let d=roster[id];return {id,x,y:FLOOR,vx:0,vy:0,side,cpu,hp:d.hp,maxHp:d.hp,meter:0,face:side===1?1:-1,state:'idle',anim:0,attack:null,stun:0,block:false,crouch:false,jump:false,grounded:true,combo:0,comboTimer:0,comboDamage:0,hitFlash:0,walk:0,airHits:0,roundWins:0,score:0,prevX:x};}
+const moves={
+j:{name:'JAB',kind:'punch',dmg:34,start:3,active:3,recovery:8,reach:64,stun:13,hitstop:3,level:1,cancel:7},
+k:{name:'CROSS',kind:'punch',dmg:66,start:7,active:4,recovery:15,reach:77,stun:20,hitstop:5,level:2,cancel:11},
+u:{name:'QUICK KICK',kind:'kick',dmg:42,start:5,active:4,recovery:12,reach:80,stun:16,hitstop:4,level:1,cancel:9},
+i:{name:'CRUSHING KICK',kind:'kick',dmg:88,start:10,active:5,recovery:20,reach:92,stun:25,hitstop:6,level:2,cancel:14},
+o:{name:'ANARCHY BURST',kind:'special',dmg:118,start:9,active:7,recovery:22,reach:190,stun:29,hitstop:7,level:3,cancel:17},
+p:{name:'ULTIMATE: TOTAL ANARCHY',kind:'super',dmg:260,start:16,active:12,recovery:34,reach:230,stun:48,hitstop:12,level:4,cancel:0}
+};
+function say(s,t=90){announcer=s;announceT=t}
+function startFight(){p1=fighter(select1,300,1);p2=fighter(select2,660,-1,true);p1.face=1;p2.face=-1;timer=99;roundOver=0;matchWinner=0;mode='fight';say('ROUND '+round+' — FIGHT!',100)}
+function attack(f,key){let m=moves[key];if(!m||f.stun>0||!f.grounded&&key!=='j'&&key!=='u')return false;
+ if(f.attack){if(f.attack.hit&&f.attack.cancelLeft>0&&m.kind!=='super'){f.attack=null}else return false}
+ if(key==='o'&&f.meter<25)return false;if(key==='p'&&f.meter<100)return false;
+ if(key==='o')f.meter-=25;if(key==='p')f.meter-=100;
+ f.attack={key,...m,t:0,hit:false,cancelLeft:0};f.state=key==='p'?'super':'attack';f.anim=0;
+ if(key==='p'){flash=12;shake=14;say('ULTIMATE ACTIVATED!',70)}
+ return true;
+}
+function hurt(a,b,m){if(b.stun>0&&b.state==='down')return;
+ let blocked=b.block&&b.grounded&&m.kind!=='throw'&&b.face===-a.face;
+ let dmg=Math.round(m.dmg*roster[a.id].power*(blocked?.18:1));
+ if(blocked){dmg=Math.max(5,dmg);b.meter=Math.min(100,b.meter+4);a.meter=Math.min(100,a.meter+3);b.stun=5;b.vx=-a.face*1.5}
+ else{
+  if(b.comboTimer>0){b.combo++;b.comboDamage+=dmg}else{b.combo=1;b.comboDamage=dmg}
+  b.comboTimer=90;b.meter=Math.min(100,b.meter+Math.min(12,dmg*.12));a.meter=Math.min(100,a.meter+Math.min(8,dmg*.07));
+  b.hp=Math.max(0,b.hp-dmg);b.stun=m.stun;b.vx=a.face*(m.kind==='super'?9:m.kind==='special'?7:m.level===2?5:3.5);
+  if(m.key==='i'||m.kind==='special'||m.kind==='super'){b.vy=- (m.kind==='super'?12:8);b.grounded=false;b.state='air';b.airHits++}
+  else b.state='hit';
+  b.hitFlash=7;shake=Math.max(shake,m.hitstop*1.3);flash=Math.max(flash,m.kind==='super'?10:2);
+  a.score+=dmg*10+b.combo*25;
+  if(b.combo>=2)say(b.combo+' HIT COMBO  •  '+b.comboDamage+' DAMAGE',42);
+ }
+ a.attack.hit=true;a.attack.cancelLeft=m.cancel;a.attack.t+=0;
+}
+function updateF(f,enemy,dt,player){f.prevX=f.x;if(f.hitFlash>0)f.hitFlash--;if(f.comboTimer>0)f.comboTimer--;else{f.combo=0;f.comboDamage=0}
+ if(f.stun>0){f.stun--;f.x+=f.vx;f.vx*=.82;if(f.stun===0&&f.state!=='down')f.state='idle'}
+ if(f.attack){let a=f.attack;a.t++;if(a.cancelLeft>0)a.cancelLeft--;let active=a.t>=a.start&&a.t<a.start+a.active;
+  if(active&&!a.hit){let dx=(enemy.x-f.x)*f.face;let vertical=Math.abs((enemy.y-42)-(f.y-42));if(dx>0&&dx<a.reach&&vertical<105){hurt(f,enemy,a)}}
+  if(a.t>=a.start+a.active+a.recovery){f.attack=null;f.state='idle'}
+ }
+ if(f.stun<=0&&!f.attack){
+  let left=player?keys['a']:false,right=player?keys['d']:false,jump=player?pressed['w']:false,crouch=player?keys['s']:false;
+  if(!player){
+   let dist=enemy.x-f.x,ad=Math.abs(dist);f.face=dist>=0?1:-1;f.block=ad<100&&Math.random()<.045;
+   if(ad>105){f.vx+=(Math.sign(dist)*.48);f.vx=Math.max(-3.2,Math.min(3.2,f.vx));f.state='walk'}
+   else{f.vx*=.55;f.state='idle';if(Math.random()<.07)attack(f,['j','k','u','i','o'][Math.floor(Math.random()*5)])}
+   if(ad<100&&Math.random()<.012&&f.grounded){f.vy=-11;f.grounded=false;f.state='air'}
+  }else{
+   f.block=keys['l'];f.crouch=crouch&&f.grounded;
+   let dir=(right?1:0)-(left?1:0);if(dir){f.vx=dir*3.6;f.state='walk';f.face=dir}else f.vx*=.62;
+   if(jump&&f.grounded&&!f.crouch){f.vy=-12;f.grounded=false;f.state='air'}
+   if(f.block)f.state='block';else if(f.crouch)f.state='crouch';else if(!dir)f.state='idle';
+   for(let key of ['j','k','u','i','o','p'])if(pressed[key])attack(f,key);
+  }
+ }
+ if(f.stun<=0&&!f.attack)f.x+=f.vx;
+ if(!f.grounded){f.y+=f.vy;f.vy+=GRAV;if(f.y>=FLOOR){f.y=FLOOR;f.vy=0;f.grounded=true;f.airHits=0;if(f.stun>0){f.state='down';f.stun=Math.max(f.stun,22)}else f.state='idle'}}
+ f.x=Math.max(90,Math.min(870,f.x));
+}
+function drawStage(){let s=stages[stage];ctx.fillStyle=s.sky;ctx.fillRect(0,0,W,H);
+ let grad=ctx.createLinearGradient(0,0,0,440);grad.addColorStop(0,s.sky);grad.addColorStop(1,s.city);ctx.fillStyle=grad;ctx.fillRect(0,0,W,440);
+ // moon / giant neon signage
+ ctx.fillStyle=s.neon+'22';ctx.beginPath();ctx.arc(760,110,75,0,Math.PI*2);ctx.fill();ctx.strokeStyle=s.neon;ctx.lineWidth=3;ctx.stroke();
+ for(let i=0;i<18;i++){let x=i*58-10,h=90+(i*47%155);ctx.fillStyle=i%2?'#11101e':'#191329';ctx.fillRect(x,300-h,48,h);ctx.fillStyle=s.neon+'66';for(let y=315-h;y<285;y+=20)for(let xx=x+8;xx<x+42;xx+=14)ctx.fillRect(xx,y,5,8)}
+ ctx.fillStyle='#090811';ctx.fillRect(0,380,W,160);
+ // neon cables and floor perspective
+ ctx.strokeStyle=s.neon+'66';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,405);ctx.lineTo(W,405);ctx.stroke();
+ for(let x=-100;x<1100;x+=80){ctx.strokeStyle=s.neon+'24';ctx.beginPath();ctx.moveTo(480,405);ctx.lineTo(x,540);ctx.stroke()}
+ ctx.fillStyle=s.floor;ctx.fillRect(0,438,W,102);ctx.fillStyle=s.neon;ctx.fillRect(0,437,W,3);
+ ctx.fillStyle='#fff';ctx.font='bold 15px monospace';ctx.fillText(s.name,24,510);
+ // audience silhouettes
+ for(let i=0;i<50;i++){let x=i*21;ctx.fillStyle=i%3?'#090710':'#21142a';ctx.fillRect(x,366+(i%4)*5,13,45);ctx.fillRect(x+2,354+(i%3)*4,9,14)}
+}
+function px(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function drawFighter(f){let d=roster[f.id],x=Math.round(f.x),base=Math.round(f.y),dir=f.face,walking=f.state==='walk',bob=walking?Math.sin(frame*.35)*3:Math.sin(frame*.12)*1.5;
+ let crouch=f.state==='crouch',air=!f.grounded,atk=f.attack,pose=atk?(atk.kind==='kick'?'kick':atk.kind==='super'?'super':'punch'):f.state;
+ let flip=dir<0;ctx.save();ctx.translate(x,base);ctx.scale(dir,1);
+ // ground shadow
+ ctx.globalAlpha=.35;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,0,34,7,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+ let yoff=air?-25:bob,legY=crouch?-10:0;
+ // legs and boots, chunky pixel silhouette
+ let stride=walking?Math.sin(frame*.4)*7:0;
+ px(-17+stride, -39+yoff+legY,13,28,'#101018');px(4-stride,-39+yoff+legY,13,28,'#101018');
+ px(-19+stride,-15+yoff+legY,18,8,d.accent);px(3-stride,-15+yoff+legY,19,8,d.accent);
+ px(-15+stride,-35+yoff+legY,8,18,d.skin);px(7-stride,-35+yoff+legY,8,18,d.skin);
+ // torso jacket
+ px(-20,-76+yoff+(crouch?12:0),40,39,d.skin);px(-23,-73+yoff+(crouch?12:0),8,27,d.accent);px(15,-73+yoff+(crouch?12:0),8,27,d.accent);
+ px(-14,-68+yoff+(crouch?12:0),28,4,d.glow);px(-5,-60+yoff+(crouch?12:0),10,20,'#090911');
+ // neck and head
+ px(-7,-86+yoff+(crouch?12:0),14,13,'#bd866e');px(-15,-113+yoff+(crouch?12:0),30,29,'#c9957b');
+ // hair / distinctive headgear
+ px(-17,-118+yoff+(crouch?12:0),34,10,d.hair);px(-18,-109+yoff+(crouch?12:0),8,10,d.hair);px(10,-109+yoff+(crouch?12:0),8,7,d.hair);
+ if(f.id===0){px(-18,-121+yoff,36,5,'#111');px(-6,-125+yoff,12,4,'#ddd');px(-3,-129+yoff,7,4,'#ddd');px(3,-124+yoff,7,4,'#ddd')}
+ if(f.id===1){px(-18,-121+yoff,36,8,'#151c1d');px(-16,-127+yoff,31,8,d.accent);px(0,-131+yoff,9,4,'#d6d6d6')}
+ if(f.id===2){px(-18,-122+yoff,37,9,'#eee');px(-12,-126+yoff,20,5,'#191922');px(-17,-99+yoff,35,9,d.accent)}
+ if(f.id===3){px(-17,-123+yoff,34,9,d.hair);px(-21,-114+yoff,8,18,d.accent);px(12,-116+yoff,9,18,d.accent)}
+ // eyes and details
+ px(7,-101+yoff,4,3,'#111');px(10,-102+yoff,3,2,d.glow);px(-13,-90+yoff,8,3,'#ddd');
+ // arms: attack extension / block / guard
+ let armX=pose==='punch'||pose==='super'?31:pose==='block'?10:pose==='kick'?13:18;
+ let armY=pose==='block'?-91:pose==='punch'?-70:pose==='super'?-83:-68;
+ px(13,armY+yoff,armX,11,d.skin);px(armX+9,armY+yoff-2,12,13,d.accent);
+ px(-21,-72+yoff,12,25,d.skin);px(-23,-53+yoff,14,8,d.accent);
+ if(pose==='kick'){px(5,-35+yoff,53,13,d.skin);px(49,-36+yoff,16,11,d.accent)}
+ if(pose==='super'){px(24,-115+yoff,62,10,d.glow);px(40,-126+yoff,43,8,d.accent)}
+ if(f.state==='block'){px(13,-102+yoff,23,8,d.glow);px(27,-112+yoff,8,25,d.glow)}
+ // jewelry / emblem
+ px(-5,-64+yoff,10,3,d.glow);px(-2,-59+yoff,4,7,'#ddd');
+ if(f.hitFlash>0){ctx.globalAlpha=.65;px(-25,-130+yoff,65,132,'#fff');ctx.globalAlpha=1}
+ if(f.attack&&f.attack.t>=f.attack.start&&f.attack.t<f.attack.start+f.attack.active){ctx.globalAlpha=.5;ctx.fillStyle=d.glow;ctx.beginPath();ctx.ellipse(f.attack.kind==='kick'?52:42,f.attack.kind==='kick'?-30:-70,30,20,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
+ ctx.restore();
+}
+function bar(x,y,w,h,v,max,col,reverse=false){ctx.fillStyle='#120d1b';ctx.fillRect(x,y,w,h);ctx.fillStyle=col;let ww=w*Math.max(0,v/max);ctx.fillRect(reverse?x+w-ww:x,y,ww,h);ctx.strokeStyle='#fff9';ctx.lineWidth=2;ctx.strokeRect(x,y,w,h)}
+function drawHUD(){let a=p1,b=p2;if(!a)return;
+ ctx.fillStyle='#080711dd';ctx.fillRect(0,0,W,94);
+ ctx.font='bold 25px Arial';ctx.fillStyle='#fff';ctx.fillText(roster[a.id].name,32,30);ctx.textAlign='right';ctx.fillText(roster[b.id].name,928,30);ctx.textAlign='left';
+ bar(32,42,400,22,a.hp,a.maxHp,'#e82e67');bar(528,42,400,22,b.hp,b.maxHp,'#28dce7',true);
+ bar(32,72,260,9,a.meter,100,'#a34dff');bar(668,72,260,9,b.meter,100,'#a34dff',true);
+ ctx.font='bold 25px monospace';ctx.textAlign='center';ctx.fillStyle='#ffe95a';ctx.fillText(String(Math.ceil(timer)).padStart(2,'0'),480,59);ctx.textAlign='left';
+ if(a.combo>=2){ctx.fillStyle='#fff';ctx.font='bold 28px Arial';ctx.fillText(a.combo+' HIT',45,150);ctx.font='bold 17px Arial';ctx.fillText(a.comboDamage+' DAMAGE',45,174)}
+ if(b.combo>=2){ctx.textAlign='right';ctx.fillText(b.combo+' HIT',915,150);ctx.font='bold 17px Arial';ctx.fillText(b.comboDamage+' DAMAGE',915,174);ctx.textAlign='left'}
+ ctx.fillStyle='#ffe95a';ctx.font='bold 13px monospace';ctx.fillText('P1  '+a.score.toString().padStart(7,'0'),32,104);ctx.textAlign='right';ctx.fillText('CPU  '+b.score.toString().padStart(7,'0'),928,104);ctx.textAlign='left';
+}
+function drawTitle(){drawStage();ctx.fillStyle='#0009';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.shadowColor='#ff2d75';ctx.shadowBlur=22;ctx.fillStyle='#fff';ctx.font='900 65px Arial Black,Arial';ctx.fillText('ARCADE OF ANARCHY',480,165);ctx.fillStyle='#ff315d';ctx.font='900 47px Arial Black,Arial';ctx.fillText('TOURNAMENT!',480,220);ctx.shadowBlur=0;ctx.fillStyle='#19e6ed';ctx.font='bold 20px monospace';ctx.fillText('A 2D ARCADE FIGHTER',480,263);ctx.fillStyle='#fff';ctx.font='bold 22px Arial';ctx.fillText('PRESS ENTER TO START',480,365);ctx.font='15px monospace';ctx.fillStyle='#cbbbdc';ctx.fillText('60 FPS  •  COMBOS  •  SPECIALS  •  SUPER FINISHERS',480,405);ctx.textAlign='left'}
+function drawSelect(){drawStage();ctx.fillStyle='#05040bdc';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 38px Arial';ctx.fillText('CHOOSE YOUR FIGHTER',480,78);for(let i=0;i<4;i++){let x=115+i*245;ctx.strokeStyle=i===select1?'#19e6ed':'#6a526f';ctx.lineWidth=i===select1?5:2;ctx.strokeRect(x-85,145,170,230);let fake=fighter(i,x,1);fake.y=350;drawFighter(fake);ctx.fillStyle='#fff';ctx.font='bold 17px Arial';ctx.fillText(roster[i].name,x,405);ctx.font='11px monospace';ctx.fillStyle=roster[i].glow;ctx.fillText(roster[i].desc,x,427)}ctx.fillStyle='#19e6ed';ctx.font='bold 18px monospace';ctx.fillText('← / → OR 1–4 TO SELECT     ENTER TO FIGHT',480,490);ctx.textAlign='left'}
+function draw(){ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.82;if(shake<.3)shake=0}if(mode==='title')drawTitle();else if(mode==='select')drawSelect();else{drawStage();if(p1&&p2){drawFighter(p1);drawFighter(p2);drawHUD()}if(announceT>0){ctx.textAlign='center';ctx.font='bold 36px Arial Black,Arial';ctx.lineWidth=5;ctx.strokeStyle='#090611';ctx.strokeText(announcer,480,255);ctx.fillStyle='#fff';ctx.fillText(announcer,480,255);ctx.textAlign='left'}if(mode==='over'){ctx.fillStyle='#000a';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#ffe95a';ctx.font='bold 52px Arial';ctx.fillText(matchWinner===1?'PLAYER 1 WINS!':'CPU WINS!',480,240);ctx.fillStyle='#fff';ctx.font='bold 22px Arial';ctx.fillText('ENTER — REMATCH     ESC — CHARACTER SELECT',480,300);ctx.textAlign='left'}}if(flash>0){ctx.fillStyle=`rgba(255,255,255,${flash/35})`;ctx.fillRect(0,0,W,H);flash--}ctx.restore()}
+function step(){frame++;if(mode==='fight'){if(announceT>0)announceT--;if(p1&&p2){p1.face=p1.x<p2.x?1:-1;p2.face=-p1.face;updateF(p1,p2,1,true);updateF(p2,p1,1,false); // body spacing
+ let gap=p2.x-p1.x;if(Math.abs(gap)<54&&p1.grounded&&p2.grounded){let push=(54-Math.abs(gap))*.5;p1.x-=Math.sign(gap)*push;p2.x+=Math.sign(gap)*push}
+ timer-=1/60;if(timer<=0||p1.hp<=0||p2.hp<=0){mode='over';matchWinner=p1.hp===p2.hp?1:p1.hp>p2.hp?1:2;if(matchWinner===1)p1.roundWins++;else p2.roundWins++;say(matchWinner===1?'PLAYER 1 WINS!':'CPU WINS!',999)}
+ }}}
+function loop(t){let dt=Math.min(50,t-last);last=t;acc+=dt;while(acc>=1000/60){step();acc-=1000/60;for(let k in pressed)delete pressed[k]}draw();requestAnimationFrame(loop)}
+function keydown(e){let k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(!keys[k])pressed[k]=true;keys[k]=true;
+ if(k==='enter'){if(mode==='title')mode='select';else if(mode==='select')startFight();else if(mode==='over')startFight()}
+ if(k==='escape'){if(mode==='fight')mode='title';else if(mode==='over')mode='select'}
+ if(mode==='select'){if(k==='arrowleft')select1=(select1+3)%4;if(k==='arrowright')select1=(select1+1)%4;if(['1','2','3','4'].includes(k))select1=Number(k)-1}
+}
+function keyup(e){keys[e.key.toLowerCase()]=false}
+window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);
+document.querySelectorAll('#touch button').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}if(k==='enter'){keydown({key:'Enter',preventDefault(){}});return}if(k==='arrowleft'||k==='arrowright'){keydown({key:k,preventDefault(){}});return}keys[k]=true;pressed[k]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+document.getElementById('fullscreen').addEventListener('click',async()=>{
+ try{
+  if(!document.fullscreenElement){await document.getElementById('wrap').requestFullscreen()}
+  if(screen.orientation&&screen.orientation.lock){try{await screen.orientation.lock('landscape')}catch(e){}}
+  document.getElementById('fullscreen').textContent='⛶ EXIT FULLSCREEN';
+ }catch(e){say('USE YOUR BROWSER MENU FOR FULLSCREEN',100)}
+});
+document.addEventListener('fullscreenchange',()=>{
+ document.getElementById('fullscreen').textContent=document.fullscreenElement?'⛶ EXIT FULLSCREEN':'⛶ FULLSCREEN';
+});
+
+requestAnimationFrame(loop);
+})();
+</script></body></html>
