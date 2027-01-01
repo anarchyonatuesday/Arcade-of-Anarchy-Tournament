@@ -1,0 +1,14 @@
+{
+  "project": "Arcade of Anarchy Tournament",
+  "blueprint_version": "2027-01-01-sprite-baseline-1",
+  "canonical_character": "EvyMetal",
+  "runtime_source": "Arcade_of_Anarchy_Tournament_CURRENT_Blueprint.html",
+  "runtime_sprite_atlases": "Embedded in current HTML as data URIs; original GIFs are preserved separately as source/reference animations.",
+  "assets": [
+    {"file":"assets/originals/evymetal/Neon Rogue Mage Animation Frames.gif","width":384,"height":256,"frames":16,"duration_ms":110,"role":"Mage/Grimoire pose and animation reference"},
+    {"file":"assets/originals/evymetal/Rebel Warrior Combo Animation.gif","width":233,"height":410,"frames":16,"duration_ms":110,"role":"Warrior combo animation reference"},
+    {"file":"assets/originals/evymetal/EvyMetal Fighter Combo Animation.gif","width":384,"height":256,"frames":16,"duration_ms":110,"role":"Primary EvyMetal fighter combo animation reference"},
+    {"file":"assets/originals/evymetal/Neon Grimoire Combo Unleashed.gif","width":553,"height":309,"frames":9,"duration_ms":180,"role":"Grimoire special/VFX animation reference"}
+  ],
+  "policy": "Preserve originals byte-for-byte. Put derivatives in processed/ or generated/ and retain provenance."
+}

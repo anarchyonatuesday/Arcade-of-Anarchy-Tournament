@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-01 — Unified repository consolidation
+- Consolidated the EvyMetal fighting-game sprite baseline, manifest, and animation blueprint under `fighting-game/`.
+- Updated the root README to identify this repository as the single active project.
+- Kept the former source repository unchanged as a safety copy; no repositories were deleted.
+
 ## 2027-01-01 — Backup verification pass
 - Verified GitHub write access and read back all committed text files.
 - Uploaded and verified the 3D demo, HTML5 v1, HTML5 v2 mobile/fullscreen, EvyMetal hitbox profile, and Ultra///Combo! animation metadata.
