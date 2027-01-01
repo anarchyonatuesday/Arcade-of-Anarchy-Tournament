@@ -1,0 +1,115 @@
+{
+  "character": "EvyMetal",
+  "coordinate_space": "fighter-local pixels; +x faces opponent, y=0 is ground line",
+  "hurtbox": {
+    "x": -23,
+    "y": -118,
+    "w": 46,
+    "h": 118
+  },
+  "moves": {
+    "j": {
+      "name": "Jab",
+      "active": [
+        3,
+        6
+      ],
+      "hitbox": {
+        "x": 18,
+        "y": -91,
+        "w": 48,
+        "h": 24
+      },
+      "impact": {
+        "x": 66,
+        "y": -79
+      }
+    },
+    "k": {
+      "name": "Cross",
+      "active": [
+        7,
+        11
+      ],
+      "hitbox": {
+        "x": 20,
+        "y": -91,
+        "w": 62,
+        "h": 30
+      },
+      "impact": {
+        "x": 82,
+        "y": -76
+      }
+    },
+    "u": {
+      "name": "Quick Kick",
+      "active": [
+        5,
+        9
+      ],
+      "hitbox": {
+        "x": 15,
+        "y": -48,
+        "w": 68,
+        "h": 24
+      },
+      "impact": {
+        "x": 83,
+        "y": -36
+      }
+    },
+    "i": {
+      "name": "Crushing Kick",
+      "active": [
+        10,
+        15
+      ],
+      "hitbox": {
+        "x": 20,
+        "y": -52,
+        "w": 86,
+        "h": 30
+      },
+      "impact": {
+        "x": 106,
+        "y": -37
+      }
+    },
+    "o": {
+      "name": "Anarchy Burst",
+      "active": [
+        9,
+        16
+      ],
+      "hitbox": {
+        "x": 12,
+        "y": -105,
+        "w": 138,
+        "h": 72
+      },
+      "impact": {
+        "x": 150,
+        "y": -69
+      }
+    },
+    "p": {
+      "name": "Total Anarchy",
+      "active": [
+        16,
+        28
+      ],
+      "hitbox": {
+        "x": 12,
+        "y": -112,
+        "w": 188,
+        "h": 84
+      },
+      "impact": {
+        "x": 200,
+        "y": -70
+      }
+    }
+  },
+  "notes": "Initial authored hitbox profile. Verify against final hand-authored animation frames before competitive balance lock."
+}
