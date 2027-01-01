@@ -1,9 +1,12 @@
 # Changelog
 
-## 2027-01-01 — Repository initialization
-- Initialized the GitHub repository and verified README read-back.
-- Recorded Build 19 as the latest known game build in the ChatGPT Library.
-- Established backup and asset-preservation rules in README.
+## 2027-01-01 — Backup verification pass
+- Verified GitHub write access and read back all committed text files.
+- Uploaded and verified the 3D demo, HTML5 v1, HTML5 v2 mobile/fullscreen, EvyMetal hitbox profile, and Ultra///Combo! animation metadata.
+- Materialized the Library backup ZIP and confirmed ZIP integrity (13 entries); checked its included SHA-256 manifest.
+- Recorded the remaining binary-upload limitation and unsynced assets in BACKUP_STATUS.md.
 
-## Earlier project history
-Historical HTML builds 4–19 and related character sprite atlases, animation metadata, and artwork are retained in the ChatGPT Library. They have not yet been committed to this GitHub repository.
+## 2027-01-01 — Repository initialization
+- Initialized the GitHub repository.
+- Added README.md and documented backup and preservation rules.
+- Recorded Build 19 as the latest known game build in the ChatGPT Library.
