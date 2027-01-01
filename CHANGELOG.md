@@ -21,3 +21,8 @@
 - Added UNSYNCED_ASSETS.md enumerating remaining HTML builds, sprite atlases, artwork, and chart images.
 - Rechecked ZIP integrity and recorded its SHA-256 checksum.
 - Confirmed binary upload remains blocked by the available GitHub connector; no unverified files are labelled as synced.
+
+## 2027-01-01 — Phase 1 Metroidvania conversion started
+- Added an asset and systems preservation audit for the side-scrolling Metroidvania beat-'em-up direction.
+- Documented confirmed EvyMetal hitbox and Ultra///Combo! animation metadata, reusable animation requirements, collision adaptation rules, and proposed control roles.
+- Explicitly recorded missing binary sprite assets, integrated builds, and 7th Soul metadata as recovery blockers; no original assets were overwritten or claimed as synced.
