@@ -10,3 +10,9 @@
 - Initialized the GitHub repository.
 - Added README.md and documented backup and preservation rules.
 - Recorded Build 19 as the latest known game build in the ChatGPT Library.
+
+## 2027-01-01 — Expanded mirror inventory
+- Updated README with repository layout and current sync status.
+- Added UNSYNCED_ASSETS.md enumerating remaining HTML builds, sprite atlases, artwork, and chart images.
+- Rechecked ZIP integrity and recorded its SHA-256 checksum.
+- Confirmed binary upload remains blocked by the available GitHub connector; no unverified files are labelled as synced.
